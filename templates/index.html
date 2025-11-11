@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+
+{% block title %}Home - Hospital Management System{% endblock %}
+
+{% block content %}
+<div class="hero-section text-center py-5 mb-5">
+    <div class="container">
+        <h1 class="display-4 fw-bold mb-4">Hospital Management System</h1>
+        <p class="lead mb-4">Efficient healthcare management for hospitals, doctors, and patients</p>
+        <div class="d-flex gap-3 justify-content-center">
+            <a href="{{ url_for('login') }}" class="btn btn-primary btn-lg">Login</a>
+            <a href="{{ url_for('register') }}" class="btn btn-outline-primary btn-lg">Register as Patient</a>
+        </div>
+    </div>
+</div>
+
+<div class="container">
+    <div class="row g-4 mb-5">
+        <div class="col-md-4">
+            <div class="card h-100 shadow-sm">
+                <div class="card-body text-center">
+                    <i class="bi bi-person-check display-4 text-primary mb-3"></i>
+                    <h5 class="card-title">For Patients</h5>
+                    <p class="card-text">Book appointments, view your medical history, and manage your healthcare records easily.</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card h-100 shadow-sm">
+                <div class="card-body text-center">
+                    <i class="bi bi-heart-pulse display-4 text-danger mb-3"></i>
+                    <h5 class="card-title">For Doctors</h5>
+                    <p class="card-text">Manage your appointments, update patient records, and provide efficient healthcare services.</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card h-100 shadow-sm">
+                <div class="card-body text-center">
+                    <i class="bi bi-shield-check display-4 text-success mb-3"></i>
+                    <h5 class="card-title">For Administrators</h5>
+                    <p class="card-text">Manage doctors, patients, and appointments with comprehensive administrative tools.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-md-6">
+            <h3>Key Features</h3>
+            <ul class="list-unstyled">
+                <li class="mb-2"><i class="bi bi-check-circle text-success"></i> Easy appointment booking</li>
+                <li class="mb-2"><i class="bi bi-check-circle text-success"></i> Patient medical history tracking</li>
+                <li class="mb-2"><i class="bi bi-check-circle text-success"></i> Doctor availability management</li>
+                <li class="mb-2"><i class="bi bi-check-circle text-success"></i> Real-time appointment status updates</li>
+                <li class="mb-2"><i class="bi bi-check-circle text-success"></i> Secure user authentication</li>
+            </ul>
+        </div>
+        <div class="col-md-6">
+            <h3>Getting Started</h3>
+            <p>New patients can register for an account and start booking appointments with available doctors. Doctors and administrators can login to access their respective dashboards.</p>
+            <p><strong>Default Admin Credentials:</strong></p>
+            <p>Username: <code>admin</code><br>Password: <code>admin123</code></p>
+        </div>
+    </div>
+</div>
+{% endblock %}
+

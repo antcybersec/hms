@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+
+{% block title %}Patient Dashboard - Hospital Management System{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2>Patient Dashboard</h2>
+    <span class="text-muted">Welcome, {{ patient.user.full_name }}</span>
+</div>
+
+<div class="row g-4 mb-4">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header bg-primary text-white">
+                <h5 class="card-title mb-0">Available Departments</h5>
+            </div>
+            <div class="card-body">
+                {% if departments %}
+                <div class="list-group">
+                    {% for dept in departments %}
+                    <div class="list-group-item">
+                        <h6 class="mb-1">{{ dept.name }}</h6>
+                        <p class="mb-1 small text-muted">{{ dept.description }}</p>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <p class="text-muted">No departments available</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header bg-success text-white">
+                <h5 class="card-title mb-0">Upcoming Appointments</h5>
+            </div>
+            <div class="card-body">
+                {% if upcoming_appointments %}
+                <div class="list-group">
+                    {% for appointment in upcoming_appointments %}
+                    <div class="list-group-item">
+                        <div class="d-flex w-100 justify-content-between">
+                            <h6 class="mb-1">Dr. {{ appointment.doctor.user.full_name }}</h6>
+                            <small>{{ appointment.date.strftime('%Y-%m-%d') }}</small>
+                        </div>
+                        <p class="mb-1">{{ appointment.doctor.specialization }}</p>
+                        <p class="mb-1"><small>{{ appointment.time.strftime('%H:%M') }}</small></p>
+                        <span class="badge bg-primary">{{ appointment.status }}</span>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <p class="text-muted">No upcoming appointments</p>
+                {% endif %}
+                <div class="text-center mt-3">
+                    <a href="{{ url_for('patient_appointments') }}" class="btn btn-primary btn-sm">View All Appointments</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-12">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="card-title mb-0">Recent Appointment History</h5>
+            </div>
+            <div class="card-body">
+                {% if past_appointments %}
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>Doctor</th>
+                                <th>Specialization</th>
+                                <th>Date</th>
+                                <th>Time</th>
+                                <th>Diagnosis</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for appointment in past_appointments %}
+                            <tr>
+                                <td>Dr. {{ appointment.doctor.user.full_name }}</td>
+                                <td>{{ appointment.doctor.specialization }}</td>
+                                <td>{{ appointment.date.strftime('%Y-%m-%d') }}</td>
+                                <td>{{ appointment.time.strftime('%H:%M') }}</td>
+                                <td>{{ appointment.treatment.diagnosis if appointment.treatment else 'N/A' }}</td>
+                                <td>
+                                    <a href="{{ url_for('patient_history') }}" class="btn btn-sm btn-outline-primary">View Details</a>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <p class="text-muted text-center">No past appointments</p>
+                {% endif %}
+                <div class="text-center mt-3">
+                    <a href="{{ url_for('patient_history') }}" class="btn btn-primary">View Full History</a>
+                    <a href="{{ url_for('patient_doctors') }}" class="btn btn-success ms-2">Book New Appointment</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+

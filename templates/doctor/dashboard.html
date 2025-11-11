@@ -1,0 +1,165 @@
+{% extends "base.html" %}
+
+{% block title %}Doctor Dashboard - Hospital Management System{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2>Doctor Dashboard</h2>
+    <div class="text-end">
+        <span class="text-muted d-block">Welcome, Dr. {{ doctor.user.full_name }}</span>
+        <a href="{{ url_for('doctor_availability') }}" class="btn btn-success btn-sm mt-2">
+            <i class="bi bi-calendar-plus"></i> Set Availability
+        </a>
+    </div>
+</div>
+
+{% if not has_availability %}
+<div class="alert alert-warning alert-dismissible fade show" role="alert">
+    <h5 class="alert-heading"><i class="bi bi-exclamation-triangle"></i> Set Your Availability</h5>
+    <p>You haven't set your availability for the next 7 days. Patients won't be able to book appointments with you until you set your availability.</p>
+    <hr>
+    <a href="{{ url_for('doctor_availability') }}" class="btn btn-warning">
+        <i class="bi bi-calendar-plus"></i> Set Availability Now
+    </a>
+    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+</div>
+{% endif %}
+
+<div class="row g-4 mb-4">
+    <div class="col-md-3">
+        <div class="card text-white bg-primary">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="card-subtitle mb-2">Today's Appointments</h6>
+                        <h3 class="card-title">{{ today_appointments|length }}</h3>
+                    </div>
+                    <i class="bi bi-calendar-day display-4 opacity-50"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-white bg-success">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="card-subtitle mb-2">Upcoming Appointments</h6>
+                        <h3 class="card-title">{{ upcoming_appointments|length }}</h3>
+                    </div>
+                    <i class="bi bi-calendar-check display-4 opacity-50"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-white bg-info">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="card-subtitle mb-2">Total Patients</h6>
+                        <h3 class="card-title">{{ patients_count }}</h3>
+                    </div>
+                    <i class="bi bi-people display-4 opacity-50"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-white bg-warning">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="card-subtitle mb-2">Availability Days</h6>
+                        <h3 class="card-title">{{ availability_count }}/7</h3>
+                    </div>
+                    <i class="bi bi-calendar-event display-4 opacity-50"></i>
+                </div>
+                <div class="mt-2">
+                    <a href="{{ url_for('doctor_availability') }}" class="btn btn-light btn-sm w-100">
+                        <i class="bi bi-gear"></i> Manage
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="card-title mb-0">Today's Appointments</h5>
+            </div>
+            <div class="card-body">
+                {% if today_appointments %}
+                <div class="list-group">
+                    {% for appointment in today_appointments %}
+                    <div class="list-group-item">
+                        <div class="d-flex w-100 justify-content-between">
+                            <h6 class="mb-1">{{ appointment.patient.user.full_name }}</h6>
+                            <small>{{ appointment.time.strftime('%H:%M') }}</small>
+                        </div>
+                        <p class="mb-1">{{ appointment.reason or 'No reason specified' }}</p>
+                        <div class="mt-2">
+                            <a href="{{ url_for('doctor_complete_appointment', appointment_id=appointment.id) }}" class="btn btn-sm btn-success">
+                                <i class="bi bi-check-circle"></i> Complete
+                            </a>
+                            <form method="POST" action="{{ url_for('doctor_cancel_appointment', appointment_id=appointment.id) }}" class="d-inline">
+                                <button type="submit" class="btn btn-sm btn-outline-danger">Cancel</button>
+                            </form>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <p class="text-muted text-center">No appointments scheduled for today</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="card-title mb-0">Upcoming Appointments</h5>
+            </div>
+            <div class="card-body">
+                {% if upcoming_appointments %}
+                <div class="table-responsive">
+                    <table class="table table-sm">
+                        <thead>
+                            <tr>
+                                <th>Patient</th>
+                                <th>Date</th>
+                                <th>Time</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for appointment in upcoming_appointments %}
+                            <tr>
+                                <td>{{ appointment.patient.user.full_name }}</td>
+                                <td>{{ appointment.date.strftime('%Y-%m-%d') }}</td>
+                                <td>{{ appointment.time.strftime('%H:%M') }}</td>
+                                <td>
+                                    <a href="{{ url_for('doctor_complete_appointment', appointment_id=appointment.id) }}" class="btn btn-sm btn-outline-primary">
+                                        View
+                                    </a>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <p class="text-muted text-center">No upcoming appointments</p>
+                {% endif %}
+                <div class="text-center mt-3">
+                    <a href="{{ url_for('doctor_appointments') }}" class="btn btn-primary btn-sm">View All Appointments</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+

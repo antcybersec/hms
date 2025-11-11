@@ -1,0 +1,183 @@
+{% extends "base.html" %}
+
+{% block title %}Availability - Doctor{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h2>Set Availability</h2>
+        <p class="text-muted mb-0">Set your availability for the next 7 days so patients can book appointments with you</p>
+    </div>
+    <a href="{{ url_for('doctor_dashboard') }}" class="btn btn-secondary">
+        <i class="bi bi-arrow-left"></i> Back to Dashboard
+    </a>
+</div>
+
+<div class="alert alert-info">
+    <h5 class="alert-heading"><i class="bi bi-info-circle"></i> Instructions</h5>
+    <ul class="mb-0">
+        <li>Check the "Available" box for each day you want to be available</li>
+        <li>Set your working hours (start time and end time) for each available day</li>
+        <li>Patients will be able to book appointments in 30-minute slots during these hours</li>
+        <li>You can update your availability at any time</li>
+    </ul>
+</div>
+
+<div class="card">
+    <div class="card-header bg-primary text-white">
+        <h5 class="card-title mb-0"><i class="bi bi-calendar-week"></i> Next 7 Days Availability</h5>
+    </div>
+    <div class="card-body">
+        <form method="POST" action="{{ url_for('doctor_availability') }}" onsubmit="return validateAvailability()">
+            <div class="table-responsive">
+                <table class="table table-bordered table-hover">
+                    <thead class="table-light">
+                        <tr>
+                            <th style="width: 30%;">Date</th>
+                            <th style="width: 20%;">Available</th>
+                            <th style="width: 25%;">Start Time</th>
+                            <th style="width: 25%;">End Time</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for item in availability_list %}
+                        <tr>
+                            <td>
+                                <strong>{{ item.date.strftime('%A, %B %d, %Y') }}</strong>
+                                {% if loop.index0 == 0 %}
+                                <br><small class="text-muted">Today</small>
+                                {% elif loop.index0 == 1 %}
+                                <br><small class="text-muted">Tomorrow</small>
+                                {% endif %}
+                                <input type="hidden" name="date_{{ loop.index0 }}" value="{{ item.date.strftime('%Y-%m-%d') }}">
+                            </td>
+                            <td>
+                                <div class="form-check form-switch">
+                                    <input class="form-check-input availability-checkbox" type="checkbox" 
+                                           id="available_{{ loop.index0 }}" name="available_{{ loop.index0 }}"
+                                           {% if item.availability %}checked{% endif %}
+                                           onchange="toggleTimeInputs({{ loop.index0 }})">
+                                    <label class="form-check-label" for="available_{{ loop.index0 }}">
+                                        {% if item.availability %}
+                                        <span class="text-success">Available</span>
+                                        {% else %}
+                                        <span class="text-muted">Not Available</span>
+                                        {% endif %}
+                                    </label>
+                                </div>
+                            </td>
+                            <td>
+                                <input type="time" class="form-control time-input" 
+                                       id="start_time_{{ loop.index0 }}" name="start_time_{{ loop.index0 }}"
+                                       value="{{ item.availability.start_time.strftime('%H:%M') if item.availability else '09:00' }}"
+                                       {% if not item.availability %}disabled{% endif %}>
+                            </td>
+                            <td>
+                                <input type="time" class="form-control time-input" 
+                                       id="end_time_{{ loop.index0 }}" name="end_time_{{ loop.index0 }}"
+                                       value="{{ item.availability.end_time.strftime('%H:%M') if item.availability else '17:00' }}"
+                                       {% if not item.availability %}disabled{% endif %}>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            <div class="d-flex gap-2 mt-4">
+                <button type="submit" class="btn btn-primary btn-lg">
+                    <i class="bi bi-save"></i> Save Availability
+                </button>
+                <a href="{{ url_for('doctor_dashboard') }}" class="btn btn-secondary btn-lg">Cancel</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+function toggleTimeInputs(index) {
+    const checkbox = document.getElementById('available_' + index);
+    const startTime = document.getElementById('start_time_' + index);
+    const endTime = document.getElementById('end_time_' + index);
+    const label = checkbox.nextElementSibling;
+    const span = label.querySelector('span');
+    
+    if (checkbox.checked) {
+        startTime.disabled = false;
+        endTime.disabled = false;
+        startTime.required = true;
+        endTime.required = true;
+        if (span) {
+            span.className = 'text-success';
+            span.textContent = 'Available';
+        }
+        startTime.classList.remove('bg-secondary');
+        endTime.classList.remove('bg-secondary');
+    } else {
+        startTime.disabled = true;
+        endTime.disabled = true;
+        startTime.required = false;
+        endTime.required = false;
+        if (span) {
+            span.className = 'text-muted';
+            span.textContent = 'Not Available';
+        }
+        startTime.classList.add('bg-secondary');
+        endTime.classList.add('bg-secondary');
+    }
+}
+
+function validateAvailability() {
+    let hasAvailableDay = false;
+    let isValid = true;
+    const errors = [];
+    
+    for (let i = 0; i < 7; i++) {
+        const checkbox = document.getElementById('available_' + i);
+        const startTime = document.getElementById('start_time_' + i);
+        const endTime = document.getElementById('end_time_' + i);
+        
+        if (checkbox.checked) {
+            hasAvailableDay = true;
+            
+            if (!startTime.value || !endTime.value) {
+                isValid = false;
+                errors.push(`Day ${i + 1}: Please set both start and end times`);
+            } else {
+                const start = timeToMinutes(startTime.value);
+                const end = timeToMinutes(endTime.value);
+                
+                if (start >= end) {
+                    isValid = false;
+                    errors.push(`Day ${i + 1}: End time must be after start time`);
+                }
+            }
+        }
+    }
+    
+    if (!hasAvailableDay) {
+        alert('Please select at least one day to be available.');
+        return false;
+    }
+    
+    if (!isValid) {
+        alert('Please fix the following errors:\n\n' + errors.join('\n'));
+        return false;
+    }
+    
+    return true;
+}
+
+function timeToMinutes(timeStr) {
+    const [hours, minutes] = timeStr.split(':').map(Number);
+    return hours * 60 + minutes;
+}
+
+// Initialize on page load
+document.addEventListener('DOMContentLoaded', function() {
+    for (let i = 0; i < 7; i++) {
+        toggleTimeInputs(i);
+    }
+});
+</script>
+{% endblock %}
+

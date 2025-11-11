@@ -1,0 +1,179 @@
+{% extends "base.html" %}
+
+{% block title %}Book Appointment - Patient{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="card mb-4">
+            <div class="card-body">
+                <h5>Doctor Information</h5>
+                <p><strong>Name:</strong> Dr. {{ doctor.user.full_name }}</p>
+                <p><strong>Specialization:</strong> {{ doctor.specialization }}</p>
+                <p><strong>Department:</strong> {{ doctor.department.name if doctor.department else 'N/A' }}</p>
+                <p><strong>Qualification:</strong> {{ doctor.qualification or 'N/A' }}</p>
+                <p><strong>Experience:</strong> {{ doctor.experience }} years</p>
+            </div>
+        </div>
+        
+        <div class="card">
+            <div class="card-header">
+                <h4 class="card-title mb-0">Book Appointment</h4>
+            </div>
+            <div class="card-body">
+                {% if availability %}
+                <form method="POST" action="{{ url_for('patient_book_appointment', doctor_id=doctor.id) }}">
+                    <div class="mb-3">
+                        <label for="date" class="form-label">Select Date <span class="text-danger">*</span></label>
+                        <select class="form-select" id="date" name="date" required onchange="updateTimeSlots()">
+                            <option value="">Choose a date</option>
+                            {% for avail in availability %}
+                            <option value="{{ avail.date.strftime('%Y-%m-%d') }}">{{ avail.date.strftime('%A, %B %d, %Y') }} ({{ avail.start_time.strftime('%H:%M') }} - {{ avail.end_time.strftime('%H:%M') }})</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="time" class="form-label">Select Time <span class="text-danger">*</span></label>
+                        <select class="form-select" id="time" name="time" required disabled>
+                            <option value="">Choose a time (select date first)</option>
+                        </select>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="reason" class="form-label">Reason for Visit</label>
+                        <textarea class="form-control" id="reason" name="reason" rows="3" placeholder="Brief description of symptoms or reason for visit"></textarea>
+                    </div>
+                    
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-primary">Book Appointment</button>
+                        <a href="{{ url_for('patient_doctors') }}" class="btn btn-secondary">Cancel</a>
+                    </div>
+                </form>
+                {% else %}
+                <div class="alert alert-warning">
+                    <h5 class="alert-heading">No Availability Set</h5>
+                    <p>This doctor has not set their availability for the next 7 days. Please check back later or contact the hospital administration.</p>
+                    <hr>
+                    <a href="{{ url_for('patient_doctors') }}" class="btn btn-secondary">Back to Doctors</a>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+{% if availability %}
+<script>
+// Initialize availability data
+const availabilityData = {
+    {% for avail in availability %}
+    "{{ avail.date.strftime('%Y-%m-%d') }}": {
+        start: "{{ avail.start_time.strftime('%H:%M') }}",
+        end: "{{ avail.end_time.strftime('%H:%M') }}"
+    }{% if not loop.last %},{% endif %}
+    {% endfor %}
+};
+
+// Initialize booked slots
+const bookedSlots = new Set([
+    {% if booked_slots %}
+    {% for slot in booked_slots %}
+    "{{ slot[0].strftime('%Y-%m-%d') }}|{{ slot[1].strftime('%H:%M') }}"{% if not loop.last %},{% endif %}
+    {% endfor %}
+    {% endif %}
+]);
+
+// Debug logging (remove in production)
+console.log('Availability Data:', availabilityData);
+console.log('Booked Slots:', bookedSlots);
+
+function updateTimeSlots() {
+    const dateSelect = document.getElementById('date');
+    const timeSelect = document.getElementById('time');
+    
+    if (!dateSelect || !timeSelect) {
+        console.error('Date or time select element not found');
+        return;
+    }
+    
+    const selectedDate = dateSelect.value;
+    
+    // Reset time select
+    timeSelect.innerHTML = '<option value="">Choose a time</option>';
+    timeSelect.disabled = true;
+    timeSelect.required = false;
+    
+    if (!selectedDate) {
+        return;
+    }
+    
+    // Check if availability data exists
+    if (!availabilityData || typeof availabilityData !== 'object') {
+        console.error('Availability data not found');
+        timeSelect.innerHTML = '<option value="">Error loading availability</option>';
+        return;
+    }
+    
+    if (!availabilityData[selectedDate]) {
+        console.warn('No availability for selected date:', selectedDate);
+        timeSelect.innerHTML = '<option value="">No availability for this date</option>';
+        return;
+    }
+    
+    // Enable time select
+    timeSelect.disabled = false;
+    timeSelect.required = true;
+    
+    try {
+        const avail = availabilityData[selectedDate];
+        const start = timeToMinutes(avail.start);
+        const end = timeToMinutes(avail.end);
+        
+        if (isNaN(start) || isNaN(end)) {
+            throw new Error('Invalid time format');
+        }
+        
+        // Generate time slots in 30-minute intervals
+        // Last slot should be at least 30 minutes before end time
+        let hasSlots = false;
+        for (let minutes = start; minutes < end; minutes += 30) {
+            const timeStr = minutesToTime(minutes);
+            const slotKey = selectedDate + '|' + timeStr;
+            
+            if (!bookedSlots.has(slotKey)) {
+                const option = document.createElement('option');
+                option.value = timeStr;
+                option.textContent = timeStr;
+                timeSelect.appendChild(option);
+                hasSlots = true;
+            }
+        }
+        
+        if (!hasSlots) {
+            timeSelect.innerHTML = '<option value="">No available time slots</option>';
+            timeSelect.disabled = true;
+            timeSelect.required = false;
+        }
+    } catch (error) {
+        console.error('Error updating time slots:', error);
+        timeSelect.innerHTML = '<option value="">Error loading time slots</option>';
+        timeSelect.disabled = true;
+        timeSelect.required = false;
+    }
+}
+
+function timeToMinutes(timeStr) {
+    const [hours, minutes] = timeStr.split(':').map(Number);
+    return hours * 60 + minutes;
+}
+
+function minutesToTime(minutes) {
+    const hours = Math.floor(minutes / 60);
+    const mins = minutes % 60;
+    return String(hours).padStart(2, '0') + ':' + String(mins).padStart(2, '0');
+}
+</script>
+{% endif %}
+{% endblock %}
+
